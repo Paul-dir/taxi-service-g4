@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Docs &amp; Live Tester — Group 4 Taxi Service</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">G4 API</span>
+      <span>Interactive REST Documentation</span>
+    </div>
+    <nav class="nav-links">
+      <a href="/">Overview</a>
+      <a href="/provider/">Provider Portal</a>
+      <a href="/docs/" class="active">API Docs &amp; Tester</a>
+      <a href="/tourist/">Tourist Testing Page</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero" style="padding:1.8rem 1.8rem;">
+      <h1>Group 4 Taxi Service REST API (v1)</h1>
+      <p>
+        Standardized, CORS-enabled endpoints for Groups <strong>1, 2, 3, 5, 6, 7, 8, and 9</strong>.
+        JSON is returned by default; append <code>?format=xml</code> to any endpoint for Lab-2 compatible XML output.
+      </p>
+      <div class="flex">
+        <span class="badge badge-ok">Base URL: <code style="color:#064e3b;">/api/v1</code></span>
+        <span class="badge badge-warn">Auth: Bearer Token or <code>X-API-Key</code></span>
+      </div>
+    </section>
+
+    <section class="card mb-2">
+      <h2>Live API Request Tester</h2>
+      <div class="form-grid mt-1">
+        <div>
+          <label for="t-method">Method</label>
+          <select id="t-method">
+            <option>GET</option>
+            <option>POST</option>
+            <option>PUT</option>
+            <option>PATCH</option>
+            <option>DELETE</option>
+          </select>
+        </div>
+        <div style="grid-column: span 2;">
+          <label for="t-path">Endpoint Path (relative to /api/v1)</label>
+          <input id="t-path" value="/services" placeholder="/services?city=Harar">
+        </div>
+        <div>
+          <label for="t-format">Response Format</label>
+          <select id="t-format">
+            <option value="json">JSON (default)</option>
+            <option value="xml">XML (?format=xml)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid mt-1">
+        <div>
+          <label for="t-key">X-API-Key (optional peer key)</label>
+          <input id="t-key" placeholder="e.g. g4_key_for_g1_tour">
+        </div>
+        <div>
+          <label for="t-token">Bearer Token (optional)</label>
+          <input id="t-token" placeholder="Paste login token">
+        </div>
+        <div>
+          <label for="t-group">X-Consumer-Group</label>
+          <input id="t-group" value="G1">
+        </div>
+      </div>
+      <div class="mt-1">
+        <label for="t-body">JSON Request Body (for POST/PUT/PATCH)</label>
+        <textarea id="t-body" rows="4" placeholder='{"service_id": 1, "distance_km": 18.5}'></textarea>
+      </div>
+      <div class="flex mt-1">
+        <button class="btn btn-primary" onclick="sendTest()">Send Live Request</button>
+        <button class="btn btn-outline btn-sm" onclick="copyCurl()">Copy cURL Command</button>
+        <span id="t-status" class="badge badge-neutral">Ready</span>
+      </div>
+      <pre id="t-output">// Click "Send Live Request" to inspect the live response here.</pre>
+    </section>
+
+    <section class="card mb-2">
+      <h2>Quick Endpoint Catalog</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Endpoint</th>
+              <th>Auth</th>
+              <th>Description</th>
+              <th>Try</th>
+            </tr>
+          </thead>
+          <tbody id="endpoint-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Sample Peer Group API Keys (Seeded in <code>database/seed.sql</code>)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Group</th><th>Domain</th><th>X-API-Key Header Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>G1</strong></td><td>Tour Management</td><td><code>g4_key_for_g1_tour</code></td></tr>
+            <tr><td><strong>G2</strong></td><td>Hotel Management</td><td><code>g4_key_for_g2_hotel</code></td></tr>
+            <tr><td><strong>G3</strong></td><td>Restaurant Management</td><td><code>g4_key_for_g3_rest</code></td></tr>
+            <tr><td><strong>G5</strong></td><td>Tour Management</td><td><code>g4_key_for_g5_tour</code></td></tr>
+            <tr><td><strong>G6</strong></td><td>Hotel Management</td><td><code>g4_key_for_g6_hotel</code></td></tr>
+            <tr><td><strong>G7</strong></td><td>Restaurant Management</td><td><code>g4_key_for_g7_rest</code></td></tr>
+            <tr><td><strong>G8</strong></td><td>Taxi Service (Peer)</td><td><code>g4_key_for_g8_taxi</code></td></tr>
+            <tr><td><strong>G9</strong></td><td>Tour Management</td><td><code>g4_key_for_g9_tour</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/assets/js/app.js"></script>
+  <script>
+    const ENDPOINTS = [
+      ['GET', '/health', 'Public', 'Live uptime, DB connectivity, supported protocols', ''],
+      ['GET', '/meta', 'Public', 'Self-describing endpoint catalog for discovery', ''],
+      ['POST', '/auth/register', 'Public', 'Register CUSTOMER or DRIVER account', '{"full_name":"Abebe Test","email":"abebe@example.com","password":"Password@1","role":"CUSTOMER"}'],
+      ['POST', '/auth/login', 'Public', 'Authenticate and get Bearer token', '{"email":"tourist@g4taxi.et","password":"Tourist@123"}'],
+      ['GET', '/services', 'Public', 'List/search offerings (?city=&vehicle_type=&min_seats=&q=)', ''],
+      ['GET', '/services/1', 'Public', 'Single offering details (increments view_count)', ''],
+      ['GET', '/vehicle-types', 'Public', 'List vehicle types, seats, and multipliers', ''],
+      ['GET', '/drivers?status=AVAILABLE', 'Public', 'List available drivers', ''],
+      ['GET', '/availability?city=Harar&passengers=2', 'Public', 'Check taxis free from overlapping bookings', ''],
+      ['POST', '/fare-estimate', 'Public', 'Calculate fare for a route distance', '{"service_id":1,"distance_km":18.5}'],
+      ['POST', '/bookings', 'Token / Key', 'Create transactional taxi booking (prevents double-booking)', '{"service_id":1,"passenger_name":"Liya Tesfaye","passenger_phone":"+251911778899","pickup_location":"Haramaya Gate","dropoff_location":"Harar Jugol","pickup_datetime":"2026-12-30 10:00:00","passenger_count":2,"estimated_distance_km":18.5,"external_ref":"G1-TOUR-900"}'],
+      ['GET', '/bookings', 'Token / Key', 'List booking history scoped by role or peer API key', ''],
+      ['GET', '/consumer/peers', 'Public', 'View configured peer group endpoints (G1..G9)', ''],
+    ];
+
+    document.getElementById('endpoint-rows').innerHTML = ENDPOINTS.map(([m, p, a, d, b]) => {
+      const color = m === 'GET' ? 'badge-ok' : (m === 'POST' ? 'badge-warn' : 'badge-info');
+      return `<tr>
+        <td><span class="badge ${color}">${m}</span></td>
+        <td><code>${G4.esc(p)}</code></td>
+        <td>${G4.esc(a)}</td>
+        <td>${G4.esc(d)}</td>
+        <td><button class="btn btn-outline btn-sm" onclick='loadPreset(${JSON.stringify(m)},${JSON.stringify(p)},${JSON.stringify(b)})'>Load</button></td>
+      </tr>`;
+    }).join('');
+
+    function loadPreset(method, path, body) {
+      document.getElementById('t-method').value = method;
+      document.getElementById('t-path').value = path;
+      document.getElementById('t-body').value = body;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function buildUrl() {
+      let path = document.getElementById('t-path').value.trim();
+      if (!path.startsWith('/')) path = '/' + path;
+      if (document.getElementById('t-format').value === 'xml' && !path.includes('format=xml')) {
+        path += (path.includes('?') ? '&' : '?') + 'format=xml';
+      }
+      return path;
+    }
+
+    async function sendTest() {
+      const method = document.getElementById('t-method').value;
+      const path = buildUrl();
+      const headers = { 'X-Consumer-Group': document.getElementById('t-group').value.trim() || 'DOCS' };
+      const apiKey = document.getElementById('t-key').value.trim();
+      const token = document.getElementById('t-token').value.trim();
+      if (apiKey) headers['X-API-Key'] = apiKey;
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (document.getElementById('t-format').value === 'xml') headers['Accept'] = 'application/xml';
+
+      const opts = { method, headers };
+      const rawBody = document.getElementById('t-body').value.trim();
+      if (rawBody && ['POST', 'PUT', 'PATCH'].includes(method)) {
+        headers['Content-Type'] = 'application/json';
+        opts.body = rawBody;
+      }
+
+      const res = await fetch('/api/v1' + path, opts);
+      const text = await res.text();
+      const st = document.getElementById('t-status');
+      st.textContent = `HTTP ${res.status}`;
+      st.className = 'badge ' + (res.ok ? 'badge-ok' : 'badge-danger');
+      document.getElementById('t-output').textContent = text;
+    }
+
+    function copyCurl() {
+      const method = document.getElementById('t-method').value;
+      const url = location.origin + '/api/v1' + buildUrl();
+      const parts = [`curl -i -X ${method} "${url}"`];
+      const key = document.getElementById('t-key').value.trim();
+      const token = document.getElementById('t-token').value.trim();
+      const group = document.getElementById('t-group').value.trim();
+      const body = document.getElementById('t-body').value.trim();
+      if (group) parts.push(`-H "X-Consumer-Group: ${group}"`);
+      if (key) parts.push(`-H "X-API-Key: ${key}"`);
+      if (token) parts.push(`-H "Authorization: Bearer ${token}"`);
+      if (body && ['POST', 'PUT', 'PATCH'].includes(method)) {
+        parts.push(`-H "Content-Type: application/json" -d '${body}'`);
+      }
+      navigator.clipboard?.writeText(parts.join(' \\\n  '));
+      G4.toast('cURL command copied!');
+    }
+  </script>
+</body>
+</html>

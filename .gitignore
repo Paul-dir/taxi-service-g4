@@ -1,0 +1,15 @@
+# Local secrets / environment overrides
+config/env.local.php
+.env
+
+# Logs & temporary files
+*.log
+tmp/
+.cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*~

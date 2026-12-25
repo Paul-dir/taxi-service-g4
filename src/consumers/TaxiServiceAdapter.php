@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Consumers;
+
+use App\Models\Booking;
+use App\Models\TaxiService;
+
+/** Taxi Service Consumer Adapter — Group 4 (self) & Group 8 (peer/failover). */
+class TaxiServiceAdapter extends BaseDomainAdapter
+{
+    public function __construct()
+    {
+        parent::__construct('TAXI');
+    }
+
+    public function listTaxis(?string $group = 'G4', array $query = []): array
+    {
+        if (!$group || strtoupper($group) === 'G4') {
+            $items = TaxiService::search($query);
+            return [
+                'source'     => 'G4',
+                'group_name' => 'Group 4 - Taxi Service Management (Local)',
+                'online'     => true,
+                'status'     => 200,
+                'items'      => $items,
+                'message'    => 'Loaded live from Group 4 database.',
+            ];
+        }
+        return $this->fetchList($group, '/services', $query, 'getTaxiServices');
+    }
+
+    public function orderTaxi(?string $group, array $payload, ?int $userId): array
+    {
+        if (!$group || strtoupper($group) === 'G4') {
+            $created = Booking::createTransactional($payload, $userId, null);
+            return [
+                'ok'                 => true,
+                'source'             => 'G4',
+                'status'             => 201,
+                'remote_booking_ref' => $created['booking_code'] ?? null,
+                'data'               => $created,
+                'message'            => 'Taxi booked directly with Group 4!',
+            ];
+        }
+        return $this->submitBooking($group, '/bookings', $payload, $userId, 'bookTaxi');
+    }
+}
