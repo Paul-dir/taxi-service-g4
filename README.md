@@ -76,3 +76,10 @@ php -S 127.0.0.1:8080 -t public public/router.php
 php tests/core_self_test.php
 ./tests/api_smoke_test.sh http://127.0.0.1:8080
 ```
+
+## Testing Consumer Flows Locally (Mock Peer Services)
+Before real peer groups (G1–G9) share their URLs, run the included local mock simulator to test **Tour (G1:8081)**, **Hotel (G2:8082)**, **Restaurant (G3:8083)**, and **Taxi Peer (G8:8088)**:
+```bash
+./tests/mock_peers/start_mocks.sh
+```
+*(Press `Ctrl+C` to stop all 4 mocks. When real groups go live, just replace their URLs in **Provider Portal → Peer Services** — no code changes needed.)*
