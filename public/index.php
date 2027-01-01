@@ -28,6 +28,7 @@ declare(strict_types=1);
       <a href="/provider/">Provider Portal</a>
       <a href="/docs/">API Docs &amp; Tester</a>
       <a href="/tourist/">Tourist Testing Page</a>
+      <button id="theme-toggle" onclick="G4.toggleTheme()">☾ Dark</button>
     </nav>
   </header>
 
@@ -47,7 +48,36 @@ declare(strict_types=1);
         <a href="/provider/" class="btn btn-primary">Open Provider Portal</a>
         <a href="/tourist/" class="btn btn-accent">Launch Tourist Testing Page</a>
         <a href="/docs/" class="btn btn-outline">Interactive API Docs</a>
+        <a href="/api/v1/openapi.json" class="btn btn-outline">OpenAPI 3.0</a>
         <a href="/soap/server.php?wsdl" class="btn btn-outline">SOAP WSDL</a>
+      </div>
+    </section>
+
+    <section class="grid grid-4 mb-2" id="live-metrics">
+      <div class="card"><div class="kpi-label">Active Taxi Offerings</div><div class="kpi" id="m-services">—</div></div>
+      <div class="card"><div class="kpi-label">Vehicle Categories</div><div class="kpi" id="m-vehicles">—</div></div>
+      <div class="card"><div class="kpi-label">Available Drivers</div><div class="kpi" id="m-drivers">—</div></div>
+      <div class="card"><div class="kpi-label">Supported Protocols</div><div class="kpi" style="font-size:1.25rem;padding-top:0.45rem;">REST + XML + SOAP</div></div>
+    </section>
+
+    <section class="card mb-2">
+      <h2>End-to-End Web Services Architecture</h2>
+      <p class="card-muted mb-1">Dual-role distributed architecture strictly built with Plain PHP 8 OOP &amp; MySQL (zero frameworks).</p>
+      <div class="arch-flow mt-1">
+        <div class="arch-box"><strong>1. Clients &amp; Portals</strong><span>HTML5 / CSS3 / Vanilla JS · Java · PHP cURL · SoapClient</span></div>
+        <div class="arch-box"><strong>2. Dual Protocol Layer</strong><span>REST API v1 (JSON / XML / ETag / HATEOAS) + SOAP 1.1 WSDL</span></div>
+        <div class="arch-box"><strong>3. Plain PHP OOP Core</strong><span>Auth (Bearer + X-API-Key), RBAC, Idempotency, Validator</span></div>
+        <div class="arch-box"><strong>4. MySQL (PDO)</strong><span>10 InnoDB tables · Transactions preventing double-booking</span></div>
+        <div class="arch-box"><strong>5. Peer Adapters</strong><span>cURL + SoapBridge → Tour (G1/5/9), Hotel (G2/6), Rest (G3/7), G8</span></div>
+      </div>
+    </section>
+
+    <section class="card mb-2">
+      <h2>Why Peer Groups Choose Group 4 Over Group 8</h2>
+      <div class="grid grid-3 mt-1">
+        <div><span class="badge badge-ok">REST + SOAP</span><p class="card-muted mt-1">Supports JSON, XML (both request &amp; response), and WSDL/SOAP 1.1 from one MySQL database.</p></div>
+        <div><span class="badge badge-info">OpenAPI 3.0 + HATEOAS</span><p class="card-muted mt-1">Importable <code>/api/v1/openapi.json</code> spec and self-describing <code>_links</code> on resources.</p></div>
+        <div><span class="badge badge-warn">Reliability &amp; Caching</span><p class="card-muted mt-1">Transactional <code>409</code> double-booking guard, <code>Idempotency-Key</code> replay safety, and <code>ETag</code> 304 caching.</p></div>
       </div>
     </section>
 
@@ -134,11 +164,19 @@ declare(strict_types=1);
         const res = await G4.api('/health');
         if (res.ok && res.json?.data?.database === 'connected') {
           pill.className = 'badge badge-ok';
-          pill.textContent = `● API Online · DB Connected · v${res.json.data.version}`;
+          pill.innerHTML = `<span class="pulse-dot"></span>API Online · DB Connected · v${G4.esc(res.json.data.version)}`;
         } else {
           pill.className = 'badge badge-warn';
-          pill.textContent = '● API Running · Import schema.sql to connect DB';
+          pill.textContent = '● API Running · Start XAMPP MySQL to connect DB';
         }
+        const [svc, vt, drv] = await Promise.all([
+          G4.api('/services'),
+          G4.api('/vehicle-types'),
+          G4.api('/drivers?status=AVAILABLE'),
+        ]);
+        if (svc.ok) document.getElementById('m-services').textContent = (svc.json.data || []).length;
+        if (vt.ok) document.getElementById('m-vehicles').textContent = (vt.json.data || []).length;
+        if (drv.ok) document.getElementById('m-drivers').textContent = (drv.json.data || []).length;
       } catch {
         pill.className = 'badge badge-danger';
         pill.textContent = '● API Unreachable';

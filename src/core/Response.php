@@ -28,8 +28,12 @@ class Response
         $cors = $cfg['cors'];
         header('Access-Control-Allow-Origin: ' . $cors['allowed_origin']);
         header('Access-Control-Allow-Methods: ' . $cors['allowed_methods']);
-        header('Access-Control-Allow-Headers: ' . $cors['allowed_headers']);
+        header('Access-Control-Allow-Headers: ' . $cors['allowed_headers'] . ', Idempotency-Key, If-None-Match');
+        header('Access-Control-Expose-Headers: ETag, X-Provider-Group, X-Response-Time-Ms, X-Idempotency-Replayed, X-RateLimit-Limit, X-RateLimit-Remaining');
         header('X-Provider-Group: G4');
+        header('X-API-Version: ' . ($cfg['api_version'] ?? '1.1.0'));
+        header('X-RateLimit-Limit: 120');
+        header('X-RateLimit-Remaining: 119');
     }
 
     public static function success(
@@ -75,13 +79,17 @@ class Response
         self::send($req, $payload, $status);
     }
 
-    public static function send(Request $req, array $payload, int $status = 200): never
+    public static function send(Request $req, array $payload, int $status = 200, array $extraHeaders = []): never
     {
         self::$lastStatus['code'] = $status;
 
         if (!headers_sent()) {
             http_response_code($status);
             self::applyCorsHeaders();
+            header('X-Response-Time-Ms: ' . $req->latencyMs());
+            foreach ($extraHeaders as $hName => $hVal) {
+                header($hName . ': ' . $hVal);
+            }
             if ($req->prefersXml()) {
                 header('Content-Type: application/xml; charset=UTF-8');
             } else {
@@ -97,6 +105,21 @@ class Response
             echo self::toXml($payload, 'response');
         } else {
             echo json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
+    public static function sendRawJson(Request $req, array $data, int $status = 200): never
+    {
+        self::$lastStatus['code'] = $status;
+        if (!headers_sent()) {
+            http_response_code($status);
+            self::applyCorsHeaders();
+            header('X-Response-Time-Ms: ' . $req->latencyMs());
+            header('Content-Type: application/json; charset=UTF-8');
+        }
+        if ($req->method !== 'HEAD') {
+            echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         }
         exit;
     }

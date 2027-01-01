@@ -33,7 +33,33 @@ class TaxiServiceController
             'include_inactive' => $req->queryParam('include_inactive') === '1',
         ];
         $items = TaxiService::search($filters);
-        Response::success($req, $items, 'Taxi services retrieved successfully.', 200, ['total' => count($items)]);
+        // Attach HATEOAS navigation links (REST Richardson Maturity Model Level 3)
+        foreach ($items as &$item) {
+            $sid = (int) $item['id'];
+            $item['_links'] = [
+                'self'           => '/api/v1/services/' . $sid,
+                'fare_estimate'  => '/api/v1/fare-estimate',
+                'availability'   => '/api/v1/availability?city=' . urlencode((string) $item['city']),
+                'book'           => '/api/v1/bookings',
+            ];
+        }
+        unset($item);
+
+        // Conditional GET support via ETag / If-None-Match -> 304 Not Modified
+        $etag = '"' . md5((string) json_encode($items)) . '"';
+        $ifNoneMatch = trim((string) ($req->header('if-none-match', '') ?? ''));
+        if (!headers_sent()) {
+            header('ETag: ' . $etag);
+            header('Cache-Control: public, max-age=15');
+        }
+        if ($req->method === 'GET' && $ifNoneMatch !== '' && $ifNoneMatch === $etag) {
+            Response::$lastStatus['code'] = 304;
+            Response::applyCorsHeaders();
+            http_response_code(304);
+            exit;
+        }
+
+        Response::success($req, $items, 'Taxi services retrieved successfully.', 200, ['total' => count($items), 'etag' => $etag]);
     }
 
     public function show(Request $req, array $params): void
@@ -43,6 +69,12 @@ class TaxiServiceController
         if (!$service) {
             Response::error($req, 'Taxi service offering not found.', 404, 'NOT_FOUND');
         }
+        $service['_links'] = [
+            'self'          => '/api/v1/services/' . $id,
+            'collection'    => '/api/v1/services',
+            'fare_estimate' => '/api/v1/fare-estimate',
+            'book'          => '/api/v1/bookings',
+        ];
         Response::success($req, $service, 'Taxi service retrieved.');
     }
 

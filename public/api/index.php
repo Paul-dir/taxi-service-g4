@@ -32,6 +32,7 @@ use App\Controllers\VehicleTypeController;
 use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Logger;
+use App\Core\OpenApiSpec;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
@@ -93,12 +94,21 @@ $router->get('/health', static function (Request $req) use ($config): void {
     ], $dbOk ? 'Service is healthy.' : 'Database unavailable.', $dbOk ? 200 : 503);
 });
 
+$router->get('/openapi.json', static function (Request $req): void {
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? '127.0.0.1:8080';
+    Response::sendRawJson($req, OpenApiSpec::build($scheme . '://' . $host));
+});
+
 $router->get('/meta', static function (Request $req) use ($config): void {
     Response::success($req, [
         'provider'    => $config['app_name'],
         'group_code'  => 'G4',
         'competitor'  => 'G8',
-        'version'     => $config['api_version'],
+        'version'     => '1.1.0',
+        'openapi_url' => '/api/v1/openapi.json',
+        'wsdl_url'    => '/soap/server.php?wsdl',
+        'features'    => ['REST_JSON', 'REST_XML', 'XML_REQUEST_BODY', 'SOAP_WSDL', 'HATEOAS_LINKS', 'ETAG_304', 'IDEMPOTENCY_KEY', 'CORS', 'RBAC'],
         'formats'     => ['json (default)', 'xml (?format=xml)'],
         'auth'        => ['Bearer Token (Authorization header)', 'Peer API Key (X-API-Key header)'],
         'endpoints'   => [

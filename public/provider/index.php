@@ -28,6 +28,7 @@ declare(strict_types=1);
       <a href="/provider/" class="active">Provider Portal</a>
       <a href="/docs/">API Docs</a>
       <a href="/tourist/">Tourist Page</a>
+      <button id="theme-toggle" onclick="G4.toggleTheme()">☾ Dark</button>
       <button id="btn-logout" class="hidden" onclick="logout()">Logout</button>
     </nav>
   </header>
@@ -141,7 +142,10 @@ declare(strict_types=1);
           </form>
         </div>
         <div class="card">
-          <h3>Active &amp; Archived Offerings</h3>
+          <div class="flex between mb-1">
+            <h3 style="margin:0;">Active &amp; Archived Offerings</h3>
+            <input id="svc-filter" placeholder="Filter by title or city…" oninput="renderServicesTable()" style="max-width:240px;">
+          </div>
           <div class="table-wrap mt-1">
             <table>
               <thead><tr><th>ID</th><th>Title &amp; Route</th><th>Vehicle</th><th>Driver</th><th>Pricing</th><th>Views</th><th>Actions</th></tr></thead>
@@ -211,9 +215,16 @@ declare(strict_types=1);
       <!-- TAB: Bookings -->
       <div id="tab-bookings" class="tab-panel hidden">
         <div class="card">
-          <div class="flex between">
-            <h3>Booking History &amp; Dispatch</h3>
-            <button class="btn btn-outline btn-sm" onclick="loadBookings()">Refresh</button>
+          <div class="flex between mb-1">
+            <h3 style="margin:0;">Booking History &amp; Dispatch</h3>
+            <div class="flex">
+              <select id="bk-filter-status" onchange="renderBookingsTable()" style="width:auto;">
+                <option value="">All Statuses</option>
+                <option>PENDING</option><option>CONFIRMED</option><option>ON_TRIP</option><option>COMPLETED</option><option>CANCELLED</option>
+              </select>
+              <input id="bk-filter-q" placeholder="Search code / passenger…" oninput="renderBookingsTable()" style="max-width:220px;">
+              <button class="btn btn-outline btn-sm" onclick="loadBookings()">Refresh</button>
+            </div>
           </div>
           <div class="table-wrap mt-1">
             <table>
@@ -246,7 +257,10 @@ declare(strict_types=1);
           </form>
         </div>
         <div class="card">
-          <h3>Registered Peer Providers</h3>
+          <div class="flex between mb-1">
+            <h3 style="margin:0;">Registered Peer Providers</h3>
+            <button class="btn btn-primary btn-sm" onclick="probeAllPeers()">Probe All Peers</button>
+          </div>
           <div class="table-wrap mt-1">
             <table>
               <thead><tr><th>Group</th><th>Domain</th><th>Base URL</th><th>Protocol</th><th>Health</th><th>Action</th></tr></thead>
@@ -276,6 +290,8 @@ declare(strict_types=1);
   <script src="/assets/js/app.js"></script>
   <script>
     let servicesList = [];
+    let bookingsList = [];
+    let peersList = [];
     let vehicleTypes = [];
     let driversList = [];
 
@@ -513,7 +529,15 @@ declare(strict_types=1);
       const res = await G4.api('/services?include_inactive=1');
       if (!res.ok) return;
       servicesList = res.json.data || [];
-      document.getElementById('services-body').innerHTML = servicesList.map(s => `
+      renderServicesTable();
+    }
+
+    function renderServicesTable() {
+      const q = (document.getElementById('svc-filter')?.value || '').trim().toLowerCase();
+      const filtered = servicesList.filter(s =>
+        !q || `${s.title} ${s.city} ${s.zone_route}`.toLowerCase().includes(q)
+      );
+      document.getElementById('services-body').innerHTML = filtered.map(s => `
         <tr style="${s.is_active == 0 ? 'opacity:0.55;' : ''}">
           <td>#${s.id}</td>
           <td><strong>${G4.esc(s.title)}</strong><br><span class="card-muted">${G4.esc(s.city)} · ${G4.esc(s.zone_route)}</span></td>
@@ -526,7 +550,7 @@ declare(strict_types=1);
             ${s.is_active == 1 ? `<button class="btn btn-danger btn-sm" onclick="archiveService(${Number(s.id)})">Archive</button>` : '<span class="badge badge-neutral">Archived</span>'}
           </td>
         </tr>
-      `).join('');
+      `).join('') || '<tr><td colspan="7" class="card-muted">No matching offerings.</td></tr>';
     }
 
     function editServiceById(id) {
@@ -656,7 +680,18 @@ declare(strict_types=1);
     async function loadBookings() {
       const res = await G4.api('/bookings');
       if (!res.ok) return;
-      document.getElementById('bookings-body').innerHTML = (res.json.data || []).map(b => `
+      bookingsList = res.json.data || [];
+      renderBookingsTable();
+    }
+
+    function renderBookingsTable() {
+      const stFilter = (document.getElementById('bk-filter-status')?.value || '').trim();
+      const q = (document.getElementById('bk-filter-q')?.value || '').trim().toLowerCase();
+      const rows = bookingsList.filter(b =>
+        (!stFilter || b.status === stFilter) &&
+        (!q || `${b.booking_code} ${b.passenger_name} ${b.pickup_location} ${b.dropoff_location} ${b.external_ref || ''}`.toLowerCase().includes(q))
+      );
+      document.getElementById('bookings-body').innerHTML = rows.map(b => `
         <tr>
           <td><strong><code>${G4.esc(b.booking_code)}</code></strong><br>${b.external_ref ? `<span class="badge badge-info">${G4.esc(b.external_ref)}</span>` : ''}${b.consumer_group_code ? ` <span class="badge badge-teal">${G4.esc(b.consumer_group_code)}</span>` : ''}</td>
           <td>${G4.esc(b.passenger_name)}<br><span class="card-muted">${G4.esc(b.passenger_phone)}</span></td>
@@ -670,7 +705,7 @@ declare(strict_types=1);
             </select>
           </td>
         </tr>
-      `).join('');
+      `).join('') || '<tr><td colspan="7" class="card-muted">No matching bookings.</td></tr>';
     }
 
     async function setBookingStatus(code, status) {
@@ -684,7 +719,8 @@ declare(strict_types=1);
     async function loadPeers() {
       const res = await G4.api('/consumer/peers');
       if (!res.ok) return;
-      document.getElementById('peers-body').innerHTML = (res.json.data || []).map(p => `
+      peersList = res.json.data || [];
+      document.getElementById('peers-body').innerHTML = peersList.map(p => `
         <tr>
           <td><strong>${G4.esc(p.group_code)}</strong><br><span class="card-muted">${G4.esc(p.group_name)}</span></td>
           <td><span class="badge badge-teal">${G4.esc(p.domain)}</span></td>
@@ -694,6 +730,14 @@ declare(strict_types=1);
           <td><button class="btn btn-outline btn-sm" onclick="probePeer(${p.id})">Check Health</button></td>
         </tr>
       `).join('');
+    }
+
+    async function probeAllPeers() {
+      if (!peersList.length) return;
+      G4.toast(`Probing ${peersList.length} peer endpoints…`);
+      await Promise.all(peersList.map(p => G4.api(`/consumer/peers/${p.id}/health`, { method: 'POST' })));
+      await loadPeers();
+      G4.toast('All peer health checks completed!');
     }
 
     async function savePeer(e) {

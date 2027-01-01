@@ -72,12 +72,45 @@ class BookingController
             Response::error($req, 'Validation failed.', 400, 'VALIDATION_ERROR', $v->errors());
         }
 
+        // Idempotency-Key support: prevent duplicate bookings on network retries
+        $idemKey = trim((string) ($req->header('idempotency-key', '') ?? ''));
+        $payload = $req->body;
+        if ($idemKey !== '') {
+            $safeRef = substr('IDEM:' . preg_replace('/[^a-zA-Z0-9_-]/', '', $idemKey), 0, 80);
+            $existingRef = \App\Core\Database::getConnection()->prepare(
+                'SELECT booking_code FROM bookings WHERE external_ref = ? LIMIT 1'
+            );
+            $existingRef->execute([$safeRef]);
+            $prevCode = $existingRef->fetchColumn();
+            if ($prevCode) {
+                $existingBooking = Booking::findByCode((string) $prevCode);
+                if ($existingBooking) {
+                    $existingBooking['_links'] = [
+                        'self'   => '/api/v1/bookings/' . $existingBooking['booking_code'],
+                        'cancel' => '/api/v1/bookings/' . $existingBooking['booking_code'],
+                    ];
+                    if (!headers_sent()) {
+                        header('X-Idempotency-Replayed: true');
+                    }
+                    Response::success($req, $existingBooking, 'Idempotent replay — existing booking returned.', 200);
+                }
+            }
+            if (empty($payload['external_ref'])) {
+                $payload['external_ref'] = $safeRef;
+            }
+        }
+
         try {
             $created = Booking::createTransactional(
-                $req->body,
+                $payload,
                 $ctx['user'] ? (int) $ctx['user']['id'] : null,
                 $ctx['client'] ? (int) $ctx['client']['id'] : null
             );
+            $created['_links'] = [
+                'self'   => '/api/v1/bookings/' . $created['booking_code'],
+                'cancel' => '/api/v1/bookings/' . $created['booking_code'],
+                'status' => '/api/v1/bookings/' . $created['booking_code'] . '/status',
+            ];
             Response::success($req, $created, 'Taxi booking created successfully.', 201);
         } catch (RuntimeException $e) {
             $code = $e->getCode();

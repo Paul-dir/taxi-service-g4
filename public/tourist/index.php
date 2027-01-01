@@ -28,6 +28,7 @@ declare(strict_types=1);
       <a href="/provider/">Provider Portal</a>
       <a href="/docs/">API Docs</a>
       <a href="/tourist/" class="active">Tourist Page</a>
+      <button id="theme-toggle" onclick="G4.toggleTheme()">☾ Dark</button>
       <button id="t-logout-btn" class="hidden" onclick="touristLogout()">Logout</button>
     </nav>
   </header>
@@ -72,6 +73,14 @@ declare(strict_types=1);
 
     <!-- Tourist Workspace -->
     <section id="tourist-workspace">
+      <div class="stepper no-print" id="trip-stepper">
+        <span class="step-pill" id="st-auth">1. Sign In</span>
+        <span class="step-pill" id="st-tour">2. Tour (G1/5/9)</span>
+        <span class="step-pill" id="st-hotel">3. Hotel (G2/6)</span>
+        <span class="step-pill" id="st-rest">4. Restaurant (G3/7)</span>
+        <span class="step-pill" id="st-taxi">5. Taxi (G4/8)</span>
+        <span class="step-pill" id="st-trips">6. Receipt</span>
+      </div>
       <div class="tabs">
         <button class="tab-btn active" data-tab="taxi" onclick="openTTab('taxi')">Order Taxis (G4 / G8)</button>
         <button class="tab-btn" data-tab="tour" onclick="openTTab('tour')">Browse Places &amp; Tours (G1/5/9)</button>
@@ -105,7 +114,13 @@ declare(strict_types=1);
         </div>
 
         <div class="card">
-          <h3>Order a Taxi</h3>
+          <div class="flex between mb-1">
+            <h3 style="margin:0;">Order a Taxi</h3>
+            <div class="flex">
+              <button type="button" class="btn btn-outline btn-sm" onclick="quickFillRoute('Haramaya Main Gate','Harar Jugol Gate',18.5)">Haramaya → Jugol</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="quickFillRoute('Dire Dawa Airport','Ras Hotel Harar',52)">DD Airport → Harar</button>
+            </div>
+          </div>
           <form onsubmit="submitTaxiOrder(event)" class="mt-1">
             <div class="form-grid">
               <div><label>Service Offering</label><select id="ob-service" required></select></div>
@@ -138,6 +153,7 @@ declare(strict_types=1);
                 <option value="G9">Group 9 — Tour Management</option>
               </select>
               <button class="btn btn-accent btn-sm" onclick="fetchExternal('tour')">Fetch Tours</button>
+              <button class="btn btn-outline btn-sm" onclick="smartFailover('tour',['G5','G9','G1'])">Auto-Failover</button>
             </div>
           </div>
           <div id="tour-output"></div>
@@ -205,7 +221,13 @@ declare(strict_types=1);
       <!-- MY TRIPS TAB -->
       <div id="ttab-trips" class="t-panel hidden">
         <div class="card mb-2">
-          <div class="flex between"><h3>My Taxi Bookings (Group 4)</h3><button class="btn btn-outline btn-sm" onclick="loadMyTrips()">Refresh</button></div>
+          <div class="flex between">
+            <h3>My Taxi Bookings (Group 4)</h3>
+            <div class="flex">
+              <button class="btn btn-outline btn-sm" onclick="window.print()">Print Receipt</button>
+              <button class="btn btn-outline btn-sm" onclick="loadMyTrips()">Refresh</button>
+            </div>
+          </div>
           <div class="table-wrap mt-1">
             <table>
               <thead><tr><th>Code</th><th>Service</th><th>Route</th><th>Pickup</th><th>Fare</th><th>Status</th><th>Action</th></tr></thead>
@@ -254,7 +276,8 @@ declare(strict_types=1);
       const badge = document.getElementById('tourist-badge');
       if (logged) {
         badge.className = 'badge badge-ok';
-        badge.textContent = `● Signed in as ${user.full_name} (${user.email})`;
+        badge.innerHTML = `<span class="pulse-dot"></span>Signed in as ${G4.esc(user.full_name)} (${G4.esc(user.email)})`;
+        document.getElementById('st-auth')?.classList.add('done');
         document.getElementById('ob-name').value = user.full_name || '';
         document.getElementById('ob-phone').value = user.phone || '+251933445566';
         document.getElementById('tp-name').value = user.full_name || '';
@@ -263,6 +286,7 @@ declare(strict_types=1);
       } else {
         badge.className = 'badge badge-neutral';
         badge.textContent = 'Not signed in — demo tourist: tourist@g4taxi.et / Tourist@123';
+        document.getElementById('st-auth')?.classList.remove('done');
       }
       // Set default pickup time (+2h)
       if (!document.getElementById('ob-time').value) {
@@ -333,7 +357,7 @@ declare(strict_types=1);
       msgBox.innerHTML = `<div class="alert ${data.online ? 'alert-ok' : 'alert-warn'}">${G4.esc(data.message || 'Checked provider.')}</div>`;
       const items = data.items || [];
       document.getElementById('taxi-results').innerHTML = items.length ? items.map(s => `
-        <div class="card" style="box-shadow:none;">
+        <div class="card card-interactive" style="box-shadow:none;cursor:pointer;" onclick="selectTaxiService(${Number(s.id || 0)}, this)">
           <div class="flex between"><strong>${G4.esc(s.title || s.name || 'Taxi Service')}</strong><span class="badge badge-teal">${G4.esc(data.source)}</span></div>
           <p class="card-muted mt-1">${G4.esc(s.city || '')} · ${G4.esc(s.zone_route || s.description || '')}</p>
           <div class="flex between mt-1">
@@ -346,6 +370,42 @@ declare(strict_types=1);
       if (group === 'G4' && items.length) {
         document.getElementById('ob-service').innerHTML = items.map(s => `<option value="${s.id}">${G4.esc(s.title)} (${s.city} · ${s.base_fare} ETB base)</option>`).join('');
       }
+    }
+
+    function selectTaxiService(id, el) {
+      document.querySelectorAll('#taxi-results .card-interactive').forEach(c => c.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+      const sel = document.getElementById('ob-service');
+      if (sel && id) {
+        sel.value = String(id);
+        previewFare();
+      }
+    }
+
+    function quickFillRoute(pickup, dropoff, distKm) {
+      document.getElementById('ob-pickup').value = pickup;
+      document.getElementById('ob-dropoff').value = dropoff;
+      document.getElementById('ob-dist').value = String(distKm);
+      previewFare();
+    }
+
+    async function smartFailover(kind, candidates) {
+      const box = document.getElementById(kind + '-output');
+      const sel = document.getElementById(kind + '-provider');
+      const trace = [];
+      for (const grp of candidates) {
+        const res = await G4.api(`/consumer/${kind}s?group=${encodeURIComponent(grp)}`, {}, TOKEN_KEY);
+        const data = res.json?.data || {};
+        trace.push(`${grp}: ${data.online ? 'ONLINE' : 'OFFLINE'}`);
+        if (data.online) {
+          sel.value = grp;
+          box.innerHTML = `<div class="alert alert-ok"><strong>Smart Failover succeeded → ${G4.esc(grp)}</strong> (${G4.esc(trace.join(' → '))})</div>` +
+            `<pre>${G4.esc(JSON.stringify(data.items, null, 2))}</pre>`;
+          G4.toast(`Auto-selected live provider ${grp}!`);
+          return;
+        }
+      }
+      box.innerHTML = `<div class="alert alert-warn">No online provider found. Tried: ${G4.esc(trace.join(' → '))}</div>`;
     }
 
     async function previewFare() {
@@ -448,6 +508,13 @@ declare(strict_types=1);
           <td>${G4.esc(l.created_at)}</td>
         </tr>
       `).join('') || '<tr><td colspan="6" class="card-muted">No outbound partner booking calls yet.</td></tr>';
+
+      const ext = extRes.json?.data || [];
+      if ((taxiRes.json?.data || []).length) document.getElementById('st-taxi')?.classList.add('done');
+      if (ext.some(e => e.booking_type === 'TOUR')) document.getElementById('st-tour')?.classList.add('done');
+      if (ext.some(e => e.booking_type === 'HOTEL')) document.getElementById('st-hotel')?.classList.add('done');
+      if (ext.some(e => e.booking_type === 'RESTAURANT')) document.getElementById('st-rest')?.classList.add('done');
+      if ((taxiRes.json?.data || []).length || ext.length) document.getElementById('st-trips')?.classList.add('done');
     }
 
     async function cancelTaxi(code) {

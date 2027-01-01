@@ -18,6 +18,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/src/autoload.php';
 
 use App\Consumers\ExternalServiceClient;
+use App\Core\OpenApiSpec;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
@@ -89,6 +90,10 @@ check('ExternalServiceClient decodes XML', is_array($decodedXml) && ($decodedXml
 check('Router matches HEAD on GET route', $router->match('HEAD', '/services/9') !== null);
 $xmlBody = Request::parseXmlBody('<request><service_id>1</service_id><distance_km>18.5</distance_km></request>');
 check('Request::parseXmlBody parses XML body', is_array($xmlBody) && ($xmlBody['service_id'] ?? '') === '1' && ($xmlBody['distance_km'] ?? '') === '18.5');
+
+// 7. OpenAPI 3.0.3 spec integrity
+$spec = OpenApiSpec::build('http://127.0.0.1:8080');
+check('OpenApiSpec::build outputs valid 3.0.3 spec', ($spec['openapi'] ?? '') === '3.0.3' && isset($spec['paths']['/bookings']['post']) && isset($spec['paths']['/services']['get']));
 
 echo PHP_EOL . sprintf('Summary: %d passed, %d failed', $passed, $failed) . PHP_EOL;
 exit($failed === 0 ? 0 : 1);

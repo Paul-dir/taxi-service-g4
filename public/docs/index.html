@@ -17,6 +17,7 @@
       <a href="/provider/">Provider Portal</a>
       <a href="/docs/" class="active">API Docs &amp; Tester</a>
       <a href="/tourist/">Tourist Testing Page</a>
+      <button id="theme-toggle" onclick="G4.toggleTheme()">☾ Dark</button>
     </nav>
   </header>
 
@@ -30,6 +31,7 @@
       <div class="flex">
         <span class="badge badge-ok">Base URL: <code style="color:#064e3b;">/api/v1</code></span>
         <span class="badge badge-warn">Auth: Bearer Token or <code>X-API-Key</code></span>
+        <a href="/api/v1/openapi.json" class="badge badge-teal">OpenAPI 3.0 JSON</a>
         <a href="/soap/server.php?wsdl" class="badge badge-info">SOAP WSDL: /soap/server.php?wsdl</a>
       </div>
     </section>
@@ -81,6 +83,7 @@
         <button class="btn btn-primary" onclick="sendTest()">Send Live Request</button>
         <button class="btn btn-outline btn-sm" onclick="copyCurl()">Copy cURL Command</button>
         <span id="t-status" class="badge badge-neutral">Ready</span>
+        <span id="t-meta" class="card-muted" style="font-size:0.8rem;"></span>
       </div>
       <pre id="t-output">// Click "Send Live Request" to inspect the live response here.</pre>
     </section>
@@ -238,11 +241,22 @@ try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getInputSt
         opts.body = rawBody;
       }
 
+      const t0 = performance.now();
       const res = await fetch('/api/v1' + path, opts);
+      const ms = Math.round(performance.now() - t0);
       const text = await res.text();
       const st = document.getElementById('t-status');
       st.textContent = `HTTP ${res.status}`;
       st.className = 'badge ' + (res.ok ? 'badge-ok' : 'badge-danger');
+      const etag = res.headers.get('ETag');
+      const srvMs = res.headers.get('X-Response-Time-Ms');
+      const replayed = res.headers.get('X-Idempotency-Replayed');
+      document.getElementById('t-meta').textContent = [
+        `${ms} ms client`,
+        srvMs ? `${srvMs} ms server` : '',
+        etag ? `ETag: ${etag}` : '',
+        replayed ? 'Idempotent Replay' : '',
+      ].filter(Boolean).join(' · ');
       document.getElementById('t-output').textContent = text;
     }
 

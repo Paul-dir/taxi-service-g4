@@ -106,5 +106,30 @@ const G4 = (() => {
     return `<span class="badge ${map[s] || 'badge-neutral'}">${esc(s || 'N/A')}</span>`;
   }
 
-  return { API_BASE, esc, getToken, setToken, getUser, setUser, api, toast, statusBadge };
+  // Apply persisted theme immediately to avoid flash
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    const btn = document.getElementById('theme-toggle');
+    if (btn) btn.textContent = theme === 'dark' ? '☀ Light' : '☾ Dark';
+  }
+
+  function initTheme() {
+    const saved = localStorage.getItem('g4_theme') || 'light';
+    applyTheme(saved);
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute('data-theme') || 'light';
+    const next = current === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('g4_theme', next);
+    applyTheme(next);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTheme);
+  } else {
+    initTheme();
+  }
+
+  return { API_BASE, esc, getToken, setToken, getUser, setUser, api, toast, statusBadge, toggleTheme };
 })();
