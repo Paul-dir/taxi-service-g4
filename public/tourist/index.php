@@ -185,9 +185,11 @@ declare(strict_types=1);
           <hr style="border:none;border-top:1px solid var(--border);margin:1.25rem 0;">
           <h4>Reserve Hotel Room (Dispatched via <code>HotelServiceAdapter</code>)</h4>
           <form onsubmit="submitExternalBooking(event,'hotel')" class="form-grid mt-1">
-            <div><label>Hotel / Room ID</label><input id="ex-hotel-id" placeholder="ROOM-204" required></div>
-            <div><label>Check-in</label><input id="ex-hotel-in" type="date" required></div>
-            <div><label>Check-out</label><input id="ex-hotel-out" type="date" required></div>
+            <div><label>Hotel ID</label><input id="ex-hotel-hid" type="number" min="1" value="1" required></div>
+            <div><label>Room Type ID</label><input id="ex-hotel-id" type="number" min="1" value="1" required></div>
+            <div><label>Check-in</label><input id="ex-hotel-in" type="date" value="2027-01-15" required></div>
+            <div><label>Check-out</label><input id="ex-hotel-out" type="date" value="2027-01-18" required></div>
+            <div><label>Guests</label><input id="ex-hotel-guests" type="number" min="1" value="2" required></div>
             <div style="align-self:end;"><button class="btn btn-accent" type="submit">Reserve Room</button></div>
           </form>
         </div>
@@ -469,7 +471,7 @@ declare(strict_types=1);
         },
         hotel: {
           path: '/consumer/hotels/book',
-          body: { target_group: document.getElementById('hotel-provider').value, room_id: document.getElementById('ex-hotel-id').value, check_in: document.getElementById('ex-hotel-in').value, check_out: document.getElementById('ex-hotel-out').value },
+          body: { target_group: document.getElementById('hotel-provider').value, hotel_id: Number(document.getElementById('ex-hotel-hid').value), room_type_id: Number(document.getElementById('ex-hotel-id').value), room_id: document.getElementById('ex-hotel-id').value, check_in: document.getElementById('ex-hotel-in').value, check_out: document.getElementById('ex-hotel-out').value, guests: Number(document.getElementById('ex-hotel-guests').value) },
         },
         rest: {
           path: '/consumer/restaurants/book',

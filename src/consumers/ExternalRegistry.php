@@ -112,9 +112,16 @@ class ExternalRegistry
             return ['ok' => false, 'status' => 'NOT_FOUND', 'latency_ms' => 0];
         }
 
-        $client = new ExternalServiceClient(2, 3);
-        $probeUrl = rtrim($peer['base_url'], '/') . ($peer['protocol'] === 'SOAP' ? '?wsdl' : '/health');
-        $headers = !empty($peer['api_key']) ? ['X-API-Key: ' . $peer['api_key']] : [];
+        $client = new ExternalServiceClient(3, 6);
+        $probePath = $peer['protocol'] === 'SOAP'
+            ? '?wsdl'
+            : (strtoupper((string) $peer['group_code']) === 'G6' ? '/hotels.php' : '/health');
+        $probeUrl = rtrim($peer['base_url'], '/') . $probePath;
+        $headers = !empty($peer['api_key'])
+            ? (strtoupper((string) $peer['group_code']) === 'G6'
+                ? ['Authorization: Bearer ' . $peer['api_key']]
+                : ['X-API-Key: ' . $peer['api_key']])
+            : [];
         $res = $client->request('GET', $probeUrl, null, $headers);
 
         $healthLabel = $res['ok'] ? 'ONLINE' : ($res['status'] === 504 ? 'TIMEOUT' : 'OFFLINE');

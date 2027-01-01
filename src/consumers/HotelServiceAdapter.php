@@ -20,13 +20,34 @@ class HotelServiceAdapter extends BaseDomainAdapter
         parent::__construct('HOTEL');
     }
 
+    protected function buildHeaders(array $peer): array
+    {
+        if (strtoupper((string) ($peer['group_code'] ?? '')) === 'G6' && !empty($peer['api_key'])) {
+            return ['Authorization: Bearer ' . $peer['api_key']];
+        }
+        return parent::buildHeaders($peer);
+    }
+
     public function listHotels(?string $group = null, array $query = []): array
     {
-        return $this->fetchList($group ?? 'G2', '/hotels', $query, 'getHotels');
+        $target = strtoupper((string) ($group ?? 'G2'));
+        $path = ($target === 'G6') ? '/hotels.php' : '/hotels';
+        return $this->fetchList($target, $path, $query, 'getHotels');
     }
 
     public function reserveRoom(?string $group, array $payload, ?int $userId): array
     {
-        return $this->submitBooking($group ?? 'G2', '/reservations', $payload, $userId, 'reserveRoom');
+        $target = strtoupper((string) ($group ?? 'G2'));
+        if ($target === 'G6') {
+            $g6Payload = [
+                'hotel_id'     => (int) ($payload['hotel_id'] ?? 1),
+                'room_type_id' => (int) ($payload['room_type_id'] ?? $payload['room_id'] ?? 1),
+                'check_in'     => (string) ($payload['check_in'] ?? date('Y-m-d', strtotime('+1 day'))),
+                'check_out'    => (string) ($payload['check_out'] ?? date('Y-m-d', strtotime('+3 days'))),
+                'guests'       => max(1, (int) ($payload['guests'] ?? 1)),
+            ];
+            return $this->submitBooking($target, '/bookings.php', $g6Payload, $userId, 'reserveRoom');
+        }
+        return $this->submitBooking($target, '/reservations', $payload, $userId, 'reserveRoom');
     }
 }
