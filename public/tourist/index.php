@@ -135,7 +135,7 @@ declare(strict_types=1);
             <div class="flex mt-2">
               <button type="button" class="btn btn-outline" onclick="previewFare()">Estimate Fare</button>
               <button type="submit" class="btn btn-accent">Confirm Taxi Order</button>
-              <span id="fare-preview" class="badge badge-teal"></span>
+              <span id="fare-preview" class="badge badge-teal hidden"></span>
             </div>
           </form>
         </div>
@@ -414,7 +414,9 @@ declare(strict_types=1);
         body: { service_id: Number(document.getElementById('ob-service').value), distance_km: Number(document.getElementById('ob-dist').value) },
       }, TOKEN_KEY);
       if (!res.ok) return G4.toast(res.json?.error?.message || 'Estimate failed', 'err');
-      document.getElementById('fare-preview').textContent = `Estimated: ${res.json.data.estimated_fare.toFixed(2)} ETB`;
+      const fp = document.getElementById('fare-preview');
+      fp.textContent = `Estimated: ${res.json.data.estimated_fare.toFixed(2)} ETB`;
+      fp.classList.remove('hidden');
     }
 
     async function submitTaxiOrder(e) {
