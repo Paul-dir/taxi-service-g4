@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: src/core/Request.php
+ */
+
 namespace App\Core;
 
 /**
@@ -91,6 +100,12 @@ class Request
                     return $decoded;
                 }
             }
+            if (str_contains($contentType, 'xml') || str_starts_with(ltrim($raw), '<')) {
+                $parsedXml = self::parseXmlBody($raw);
+                if (is_array($parsedXml)) {
+                    return $parsedXml;
+                }
+            }
             if (str_contains($contentType, 'application/x-www-form-urlencoded')) {
                 parse_str($raw, $parsed);
                 if (is_array($parsed)) {
@@ -100,6 +115,22 @@ class Request
         }
 
         return is_array($_POST) ? $_POST : [];
+    }
+
+    /**
+     * Parses an incoming XML request body (e.g. text/xml or application/xml) into an array.
+     */
+    public static function parseXmlBody(string $raw): ?array
+    {
+        $prev = libxml_use_internal_errors(true);
+        $xml = simplexml_load_string($raw, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+        if ($xml === false) {
+            return null;
+        }
+        $decoded = json_decode((string) json_encode($xml), true);
+        return is_array($decoded) ? $decoded : null;
     }
 
     public function header(string $name, ?string $default = null): ?string

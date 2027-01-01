@@ -1,5 +1,14 @@
 <?php
 declare(strict_types=1);
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: public/tourist/index.php
+ */
+
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -69,6 +78,7 @@ declare(strict_types=1);
         <button class="tab-btn" data-tab="hotel" onclick="openTTab('hotel')">Reserve Hotels (G2/6)</button>
         <button class="tab-btn" data-tab="rest" onclick="openTTab('rest')">Book Restaurants (G3/7)</button>
         <button class="tab-btn" data-tab="trips" onclick="openTTab('trips')">My Trip Summary</button>
+        <button class="tab-btn" data-tab="profile" onclick="openTTab('profile')">My Profile</button>
       </div>
 
       <!-- TAXI TAB (Group 4 live + Group 8 peer) -->
@@ -213,6 +223,20 @@ declare(strict_types=1);
           </div>
         </div>
       </div>
+
+      <!-- MY PROFILE TAB -->
+      <div id="ttab-profile" class="t-panel hidden">
+        <div class="card" style="max-width:560px;">
+          <h3>My Tourist Profile</h3>
+          <p class="card-muted mb-1">Keep your contact details up to date for faster bookings.</p>
+          <form onsubmit="saveTouristProfile(event)" class="mt-1">
+            <div class="mb-1"><label>Full Name</label><input id="tp-name" required></div>
+            <div class="mb-1"><label>Email (read-only)</label><input id="tp-email" disabled></div>
+            <div class="mb-1"><label>Phone</label><input id="tp-phone" placeholder="+2519..."></div>
+            <button class="btn btn-accent mt-1" type="submit">Save Profile</button>
+          </form>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -233,6 +257,9 @@ declare(strict_types=1);
         badge.textContent = `● Signed in as ${user.full_name} (${user.email})`;
         document.getElementById('ob-name').value = user.full_name || '';
         document.getElementById('ob-phone').value = user.phone || '+251933445566';
+        document.getElementById('tp-name').value = user.full_name || '';
+        document.getElementById('tp-email').value = user.email || '';
+        document.getElementById('tp-phone').value = user.phone || '';
       } else {
         badge.className = 'badge badge-neutral';
         badge.textContent = 'Not signed in — demo tourist: tourist@g4taxi.et / Tourist@123';
@@ -427,6 +454,22 @@ declare(strict_types=1);
       const res = await G4.api(`/bookings/${encodeURIComponent(code)}`, { method: 'DELETE' }, TOKEN_KEY);
       G4.toast(res.ok ? `Cancelled ${code}` : (res.json?.error?.message || 'Cancel failed'), res.ok ? 'ok' : 'err');
       loadMyTrips();
+    }
+
+    async function saveTouristProfile(e) {
+      e.preventDefault();
+      if (!G4.getToken(TOKEN_KEY)) return G4.toast('Please sign in first.', 'err');
+      const res = await G4.api('/auth/profile', {
+        method: 'PUT',
+        body: {
+          full_name: document.getElementById('tp-name').value,
+          phone: document.getElementById('tp-phone').value,
+        },
+      }, TOKEN_KEY);
+      if (!res.ok) return G4.toast(res.json?.error?.message || 'Update failed', 'err');
+      G4.setUser(res.json.data, USER_KEY);
+      updateTouristUI();
+      G4.toast('Profile updated!');
     }
 
     updateTouristUI();

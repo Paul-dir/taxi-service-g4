@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: public/router.php
+ */
+
 /**
  * Router script for PHP's built-in development server:
  *   php -S 127.0.0.1:8080 -t public public/router.php
@@ -13,6 +22,12 @@ $filePath = realpath($docRoot . $uri);
 // Serve existing static assets / PHP pages directly
 if ($uri !== '/' && $filePath !== false && str_starts_with($filePath, $docRoot) && is_file($filePath)) {
     return false;
+}
+
+// Route /soap and /soap/* to SOAP/WSDL server
+if ($uri === '/soap' || $uri === '/soap/') {
+    require $docRoot . '/soap/server.php';
+    return true;
 }
 
 // Route /api/v1/* and /api/* to REST API front controller

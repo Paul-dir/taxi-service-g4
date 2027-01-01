@@ -1,5 +1,14 @@
 <?php
 declare(strict_types=1);
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: public/index.php
+ */
+
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -38,6 +47,7 @@ declare(strict_types=1);
         <a href="/provider/" class="btn btn-primary">Open Provider Portal</a>
         <a href="/tourist/" class="btn btn-accent">Launch Tourist Testing Page</a>
         <a href="/docs/" class="btn btn-outline">Interactive API Docs</a>
+        <a href="/soap/server.php?wsdl" class="btn btn-outline">SOAP WSDL</a>
       </div>
     </section>
 

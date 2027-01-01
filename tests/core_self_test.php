@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: tests/core_self_test.php
+ */
+
 /**
  * Self-test suite verifying Group 4's Plain-PHP OOP Core, Router, Validator,
  * XML serializer, Fare calculator, and Consumer payload decoding — no DB required.
@@ -9,6 +18,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/src/autoload.php';
 
 use App\Consumers\ExternalServiceClient;
+use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
 use App\Core\Validator;
@@ -74,6 +84,11 @@ $decodedJson = ExternalServiceClient::decodeBody('{"success":true,"data":[{"id":
 check('ExternalServiceClient decodes JSON', is_array($decodedJson) && $decodedJson['success'] === true);
 $decodedXml = ExternalServiceClient::decodeBody('<tours><tour><id>7</id><name>Jugol</name></tour></tours>');
 check('ExternalServiceClient decodes XML', is_array($decodedXml) && ($decodedXml['tour']['name'] ?? '') === 'Jugol');
+
+// 6. HEAD routing & XML request body parsing (chap 2-REST)
+check('Router matches HEAD on GET route', $router->match('HEAD', '/services/9') !== null);
+$xmlBody = Request::parseXmlBody('<request><service_id>1</service_id><distance_km>18.5</distance_km></request>');
+check('Request::parseXmlBody parses XML body', is_array($xmlBody) && ($xmlBody['service_id'] ?? '') === '1' && ($xmlBody['distance_km'] ?? '') === '18.5');
 
 echo PHP_EOL . sprintf('Summary: %d passed, %d failed', $passed, $failed) . PHP_EOL;
 exit($failed === 0 ? 0 : 1);

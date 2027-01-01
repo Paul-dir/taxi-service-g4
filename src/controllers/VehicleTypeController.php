@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: src/controllers/VehicleTypeController.php
+ */
+
 namespace App\Controllers;
 
 use App\Core\Auth;
@@ -45,8 +54,20 @@ class VehicleTypeController
             Response::error($req, 'Vehicle type not found.', 404, 'NOT_FOUND');
         }
         $merged = array_merge($existing, $req->body);
-        VehicleType::update($id, $merged);
-        Response::success($req, VehicleType::find($id), 'Vehicle type updated.');
+        $v = (new Validator())
+            ->required($merged, ['name', 'seat_capacity'])
+            ->numericRange($merged, 'seat_capacity', 1, 60)
+            ->numericRange($merged, 'luggage_capacity', 0, 50)
+            ->numericRange($merged, 'fare_multiplier', 0.5, 5.0);
+        if ($v->fails()) {
+            Response::error($req, 'Validation failed.', 400, 'VALIDATION_ERROR', $v->errors());
+        }
+        try {
+            VehicleType::update($id, $merged);
+            Response::success($req, VehicleType::find($id), 'Vehicle type updated.');
+        } catch (\PDOException) {
+            Response::error($req, 'Vehicle type name already exists or invalid data.', 409, 'DUPLICATE_ENTRY');
+        }
     }
 
     public function destroy(Request $req, array $params): void

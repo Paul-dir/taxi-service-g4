@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: tests/mock_peers/router.php
+ */
+
 /**
  * LOCAL TEST MOCK ONLY — Simulates Peer Group Web Services (G1 Tour, G2 Hotel, G3 Restaurant, G8 Taxi)
  * so Group 4 can test every Service Consumer flow & Tourist Testing Page flow before peer groups go live.

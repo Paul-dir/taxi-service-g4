@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: src/controllers/DriverController.php
+ */
+
 namespace App\Controllers;
 
 use App\Core\Auth;
@@ -57,8 +66,18 @@ class DriverController
             Response::error($req, 'Driver not found.', 404, 'NOT_FOUND');
         }
         $merged = array_merge($existing, $req->body);
-        Driver::update($id, $merged);
-        Response::success($req, Driver::find($id), 'Driver updated.');
+        $v = (new Validator())
+            ->required($merged, ['vehicle_type_id', 'full_name', 'phone', 'license_number', 'vehicle_plate', 'city'])
+            ->inArray($merged, 'status', ['AVAILABLE', 'ON_TRIP', 'OFFLINE', 'SUSPENDED']);
+        if ($v->fails()) {
+            Response::error($req, 'Validation failed.', 400, 'VALIDATION_ERROR', $v->errors());
+        }
+        try {
+            Driver::update($id, $merged);
+            Response::success($req, Driver::find($id), 'Driver updated.');
+        } catch (\PDOException) {
+            Response::error($req, 'License number or vehicle plate already exists.', 409, 'DUPLICATE_ENTRY');
+        }
     }
 
     public function updateStatus(Request $req, array $params): void

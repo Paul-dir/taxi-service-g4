@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions
+    name="Group4TaxiService"
+    targetNamespace="http://g4taxi.haramaya.edu.et/soap"
+    xmlns:tns="http://g4taxi.haramaya.edu.et/soap"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns="http://schemas.xmlsoap.org/wsdl/">
+
+  <!-- Messages -->
+  <message name="listServicesRequest">
+    <part name="city" type="xsd:string"/>
+  </message>
+  <message name="listServicesResponse">
+    <part name="return" type="xsd:string"/>
+  </message>
+
+  <message name="checkAvailabilityRequest">
+    <part name="city" type="xsd:string"/>
+    <part name="pickupDatetime" type="xsd:string"/>
+    <part name="passengers" type="xsd:int"/>
+  </message>
+  <message name="checkAvailabilityResponse">
+    <part name="return" type="xsd:string"/>
+  </message>
+
+  <message name="estimateFareRequest">
+    <part name="serviceId" type="xsd:int"/>
+    <part name="distanceKm" type="xsd:float"/>
+  </message>
+  <message name="estimateFareResponse">
+    <part name="return" type="xsd:float"/>
+  </message>
+
+  <message name="createBookingRequest">
+    <part name="apiKey" type="xsd:string"/>
+    <part name="serviceId" type="xsd:int"/>
+    <part name="passengerName" type="xsd:string"/>
+    <part name="passengerPhone" type="xsd:string"/>
+    <part name="pickupLocation" type="xsd:string"/>
+    <part name="dropoffLocation" type="xsd:string"/>
+    <part name="pickupDatetime" type="xsd:string"/>
+    <part name="passengerCount" type="xsd:int"/>
+    <part name="distanceKm" type="xsd:float"/>
+    <part name="externalRef" type="xsd:string"/>
+  </message>
+  <message name="createBookingResponse">
+    <part name="return" type="xsd:string"/>
+  </message>
+
+  <!-- PortType -->
+  <portType name="Group4TaxiPortType">
+    <operation name="listServices">
+      <input message="tns:listServicesRequest"/>
+      <output message="tns:listServicesResponse"/>
+    </operation>
+    <operation name="checkAvailability">
+      <input message="tns:checkAvailabilityRequest"/>
+      <output message="tns:checkAvailabilityResponse"/>
+    </operation>
+    <operation name="estimateFare">
+      <input message="tns:estimateFareRequest"/>
+      <output message="tns:estimateFareResponse"/>
+    </operation>
+    <operation name="createBooking">
+      <input message="tns:createBookingRequest"/>
+      <output message="tns:createBookingResponse"/>
+    </operation>
+  </portType>
+
+  <!-- Binding -->
+  <binding name="Group4TaxiBinding" type="tns:Group4TaxiPortType">
+    <soap:binding style="rpc" transport="http://schemas.xmlsoap.org/soap/http"/>
+
+    <operation name="listServices">
+      <soap:operation soapAction="urn:Group4TaxiService#listServices"/>
+      <input><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+      <output><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+    </operation>
+
+    <operation name="checkAvailability">
+      <soap:operation soapAction="urn:Group4TaxiService#checkAvailability"/>
+      <input><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+      <output><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+    </operation>
+
+    <operation name="estimateFare">
+      <soap:operation soapAction="urn:Group4TaxiService#estimateFare"/>
+      <input><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+      <output><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+    </operation>
+
+    <operation name="createBooking">
+      <soap:operation soapAction="urn:Group4TaxiService#createBooking"/>
+      <input><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></input>
+      <output><soap:body use="encoded" namespace="urn:Group4TaxiService" encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"/></output>
+    </operation>
+  </binding>
+
+  <!-- Service Endpoint (dynamically rewritten by server.php?wsdl to match host/port) -->
+  <service name="Group4TaxiService">
+    <port name="Group4TaxiPort" binding="tns:Group4TaxiBinding">
+      <soap:address location="__ENDPOINT_URL__"/>
+    </port>
+  </service>
+</definitions>

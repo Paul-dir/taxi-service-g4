@@ -1,5 +1,14 @@
 <?php
 declare(strict_types=1);
+/*
+ * GROUP NAME: Group 4
+ * GROUP MEMBERS: Eden Sahlie (0347/15), Marta Tesema (0702/15),
+ *                Pawulos Diriba (0864/15), Sinishaw Bezabih (0947/15),
+ *                Yoseph Tadesse (1089/15)
+ * COURSE: Web Services (SEng 4121) — Taxi Service Management System
+ * FILE: public/provider/index.php
+ */
+
 ?><!DOCTYPE html>
 <html lang="en">
 <head>
@@ -75,15 +84,18 @@ declare(strict_types=1);
         <button class="tab-btn" data-tab="vehicles" onclick="switchTab('vehicles')">Vehicle Types</button>
         <button class="tab-btn" data-tab="bookings" onclick="switchTab('bookings')">Bookings</button>
         <button class="tab-btn" data-tab="peers" onclick="switchTab('peers')">Peer Services (Consumer)</button>
+        <button class="tab-btn" data-tab="profile" onclick="switchTab('profile')">My Profile</button>
       </div>
 
       <!-- TAB: Overview -->
       <div id="tab-overview" class="tab-panel">
         <div class="grid grid-4 mb-2" id="kpi-grid"></div>
-        <div class="grid grid-2">
+        <div class="grid grid-2 mb-2">
           <div class="card">
             <h3>API Hits by Consumer Group</h3>
             <div id="chart-groups" class="mt-1"></div>
+            <h4 class="mt-2 mb-1">Bookings by Status</h4>
+            <div id="status-breakdown" class="flex"></div>
           </div>
           <div class="card">
             <h3>Top Taxi Services</h3>
@@ -93,6 +105,15 @@ declare(strict_types=1);
                 <tbody id="top-services-body"></tbody>
               </table>
             </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recent API Requests Log</h3>
+          <div class="table-wrap mt-1">
+            <table>
+              <thead><tr><th>Group</th><th>Method</th><th>Endpoint</th><th>HTTP</th><th>Latency</th><th>Timestamp</th></tr></thead>
+              <tbody id="recent-logs-body"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -133,22 +154,26 @@ declare(strict_types=1);
       <!-- TAB: Drivers -->
       <div id="tab-drivers" class="tab-panel hidden">
         <div class="card mb-2" id="driver-add-card">
-          <h3>Register New Driver</h3>
-          <form onsubmit="createDriver(event)" class="form-grid mt-1">
+          <h3 id="drv-form-title">Register New Driver</h3>
+          <form onsubmit="saveDriver(event)" class="form-grid mt-1">
+            <input type="hidden" id="drv-id">
             <div><label>Full Name</label><input id="drv-name" required></div>
             <div><label>Phone</label><input id="drv-phone" required></div>
             <div><label>License Number</label><input id="drv-lic" required></div>
             <div><label>Vehicle Plate</label><input id="drv-plate" required></div>
             <div><label>City</label><input id="drv-city" required></div>
             <div><label>Vehicle Type</label><select id="drv-vehicle" required></select></div>
-            <div style="align-self:end;"><button class="btn btn-primary" type="submit">Add Driver</button></div>
+            <div class="flex" style="align-self:end;">
+              <button class="btn btn-primary" type="submit">Save Driver</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="resetDriverForm()">Clear</button>
+            </div>
           </form>
         </div>
         <div class="card">
           <h3>Fleet Drivers</h3>
           <div class="table-wrap mt-1">
             <table>
-              <thead><tr><th>Name</th><th>Vehicle / Plate</th><th>City</th><th>License</th><th>Status</th><th>Update Status</th></tr></thead>
+              <thead><tr><th>Name</th><th>Vehicle / Plate</th><th>City</th><th>License</th><th>Status</th><th>Actions</th></tr></thead>
               <tbody id="drivers-body"></tbody>
             </table>
           </div>
@@ -158,20 +183,25 @@ declare(strict_types=1);
       <!-- TAB: Vehicle Types -->
       <div id="tab-vehicles" class="tab-panel hidden">
         <div class="card mb-2">
-          <h3>Add Vehicle Type</h3>
-          <form onsubmit="createVehicleType(event)" class="form-grid mt-1">
+          <h3 id="vt-form-title">Add Vehicle Type</h3>
+          <form onsubmit="saveVehicleType(event)" class="form-grid mt-1">
+            <input type="hidden" id="vt-id">
             <div><label>Name</label><input id="vt-name" required></div>
             <div><label>Seat Capacity</label><input id="vt-seats" type="number" min="1" value="4" required></div>
             <div><label>Luggage Capacity</label><input id="vt-lug" type="number" min="0" value="2" required></div>
             <div><label>Fare Multiplier</label><input id="vt-mult" type="number" step="0.05" min="0.5" value="1.00" required></div>
-            <div style="align-self:end;"><button class="btn btn-primary" type="submit">Add Type</button></div>
+            <div><label>Description</label><input id="vt-desc" placeholder="Short description"></div>
+            <div class="flex" style="align-self:end;">
+              <button class="btn btn-primary" type="submit">Save Type</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="resetVehicleForm()">Clear</button>
+            </div>
           </form>
         </div>
         <div class="card">
           <h3>Vehicle Categories</h3>
           <div class="table-wrap mt-1">
             <table>
-              <thead><tr><th>Name</th><th>Seats</th><th>Luggage</th><th>Multiplier</th><th>Description</th></tr></thead>
+              <thead><tr><th>Name</th><th>Seats</th><th>Luggage</th><th>Multiplier</th><th>Description</th><th>Actions</th></tr></thead>
               <tbody id="vehicles-body"></tbody>
             </table>
           </div>
@@ -225,6 +255,21 @@ declare(strict_types=1);
           </div>
         </div>
       </div>
+
+      <!-- TAB: My Profile -->
+      <div id="tab-profile" class="tab-panel hidden">
+        <div class="card" style="max-width:620px;">
+          <h3>My Profile Management</h3>
+          <p class="card-muted mb-1">Update your contact and professional details.</p>
+          <form onsubmit="saveProviderProfile(event)" class="mt-1">
+            <div class="mb-1"><label>Full Name</label><input id="pf-name" required></div>
+            <div class="mb-1"><label>Email (read-only)</label><input id="pf-email" disabled></div>
+            <div class="mb-1"><label>Phone</label><input id="pf-phone" placeholder="+2519..."></div>
+            <div class="mb-1"><label>Professional Details</label><input id="pf-prof" placeholder="Role / license / experience"></div>
+            <button class="btn btn-primary mt-1" type="submit">Save Profile</button>
+          </form>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -267,6 +312,10 @@ declare(strict_types=1);
         document.getElementById('user-name').textContent = activeUser.full_name;
         document.getElementById('user-meta').textContent = `${activeUser.email} · ${activeUser.professional_details || 'Taxi Operations'}`;
         document.getElementById('user-role').textContent = activeUser.role;
+        document.getElementById('pf-name').value = activeUser.full_name || '';
+        document.getElementById('pf-email').value = activeUser.email || '';
+        document.getElementById('pf-phone').value = activeUser.phone || '';
+        document.getElementById('pf-prof').value = activeUser.professional_details || '';
         loadAll();
       }
     }
@@ -353,6 +402,21 @@ declare(strict_types=1);
       document.getElementById('top-services-body').innerHTML = (res.json.data.top_services || []).map(s => `
         <tr><td>${G4.esc(s.title)}</td><td>${G4.esc(s.city)}</td><td>${G4.esc(s.view_count)}</td><td><strong>${G4.esc(s.booking_count)}</strong></td></tr>
       `).join('');
+
+      document.getElementById('status-breakdown').innerHTML = (res.json.data.bookings_by_status || []).map(st => `
+        <span>${G4.statusBadge(st.status)} <strong>${G4.esc(st.count)}</strong></span>
+      `).join('') || '<span class="card-muted">No bookings yet.</span>';
+
+      document.getElementById('recent-logs-body').innerHTML = (res.json.data.recent_api_logs || []).map(l => `
+        <tr>
+          <td><span class="badge badge-teal">${G4.esc(l.consumer_group)}</span></td>
+          <td><code>${G4.esc(l.http_method)}</code></td>
+          <td><code>${G4.esc(l.endpoint)}</code></td>
+          <td><span class="badge ${Number(l.response_code) < 400 ? 'badge-ok' : 'badge-danger'}">${G4.esc(l.response_code)}</span></td>
+          <td>${G4.esc(l.latency_ms)} ms</td>
+          <td class="card-muted">${G4.esc(l.visited_at)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="card-muted">No API logs yet.</td></tr>';
     }
 
     async function loadVehicles() {
@@ -363,8 +427,40 @@ declare(strict_types=1);
       document.getElementById('svc-vehicle').innerHTML = opts;
       document.getElementById('drv-vehicle').innerHTML = opts;
       document.getElementById('vehicles-body').innerHTML = vehicleTypes.map(v => `
-        <tr><td><strong>${G4.esc(v.name)}</strong></td><td>${v.seat_capacity}</td><td>${v.luggage_capacity}</td><td>${v.fare_multiplier}x</td><td class="card-muted">${G4.esc(v.description || '')}</td></tr>
+        <tr>
+          <td><strong>${G4.esc(v.name)}</strong></td>
+          <td>${v.seat_capacity}</td>
+          <td>${v.luggage_capacity}</td>
+          <td>${v.fare_multiplier}x</td>
+          <td class="card-muted">${G4.esc(v.description || '')}</td>
+          <td class="flex">
+            <button class="btn btn-outline btn-sm" onclick="editVehicleById(${Number(v.id)})">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteVehicleType(${Number(v.id)})">Delete</button>
+          </td>
+        </tr>
       `).join('');
+    }
+
+    function editVehicleById(id) {
+      const v = vehicleTypes.find(item => Number(item.id) === Number(id));
+      if (!v) return;
+      document.getElementById('vt-form-title').textContent = `Edit Vehicle Type #${v.id}`;
+      document.getElementById('vt-id').value = v.id;
+      document.getElementById('vt-name').value = v.name;
+      document.getElementById('vt-seats').value = v.seat_capacity;
+      document.getElementById('vt-lug').value = v.luggage_capacity;
+      document.getElementById('vt-mult').value = v.fare_multiplier;
+      document.getElementById('vt-desc').value = v.description || '';
+    }
+
+    function resetVehicleForm() {
+      document.getElementById('vt-form-title').textContent = 'Add Vehicle Type';
+      document.getElementById('vt-id').value = '';
+      document.getElementById('vt-name').value = '';
+      document.getElementById('vt-seats').value = '4';
+      document.getElementById('vt-lug').value = '2';
+      document.getElementById('vt-mult').value = '1.00';
+      document.getElementById('vt-desc').value = '';
     }
 
     async function loadDrivers() {
@@ -380,13 +476,37 @@ declare(strict_types=1);
           <td>${G4.esc(d.city)}</td>
           <td><code>${G4.esc(d.license_number)}</code></td>
           <td>${G4.statusBadge(d.status)}</td>
-          <td>
-            <select onchange="setDriverStatus(${d.id}, this.value)" style="width:auto;">
+          <td class="flex">
+            <select onchange="setDriverStatus(${Number(d.id)}, this.value)" style="width:auto;">
               ${['AVAILABLE','ON_TRIP','OFFLINE','SUSPENDED'].map(st => `<option ${d.status===st?'selected':''}>${st}</option>`).join('')}
             </select>
+            <button class="btn btn-outline btn-sm" onclick="editDriverById(${Number(d.id)})">Edit</button>
           </td>
         </tr>
       `).join('');
+    }
+
+    function editDriverById(id) {
+      const d = driversList.find(item => Number(item.id) === Number(id));
+      if (!d) return;
+      document.getElementById('drv-form-title').textContent = `Edit Driver #${d.id}`;
+      document.getElementById('drv-id').value = d.id;
+      document.getElementById('drv-name').value = d.full_name;
+      document.getElementById('drv-phone').value = d.phone;
+      document.getElementById('drv-lic').value = d.license_number;
+      document.getElementById('drv-plate').value = d.vehicle_plate;
+      document.getElementById('drv-city').value = d.city;
+      document.getElementById('drv-vehicle').value = d.vehicle_type_id;
+    }
+
+    function resetDriverForm() {
+      document.getElementById('drv-form-title').textContent = 'Register New Driver';
+      document.getElementById('drv-id').value = '';
+      document.getElementById('drv-name').value = '';
+      document.getElementById('drv-phone').value = '';
+      document.getElementById('drv-lic').value = '';
+      document.getElementById('drv-plate').value = '';
+      document.getElementById('drv-city').value = '';
     }
 
     async function loadServices() {
@@ -463,10 +583,11 @@ declare(strict_types=1);
       loadServices();
     }
 
-    async function createDriver(e) {
+    async function saveDriver(e) {
       e.preventDefault();
-      const res = await G4.api('/drivers', {
-        method: 'POST',
+      const id = document.getElementById('drv-id').value;
+      const res = await G4.api(id ? `/drivers/${id}` : '/drivers', {
+        method: id ? 'PUT' : 'POST',
         body: {
           full_name: document.getElementById('drv-name').value,
           phone: document.getElementById('drv-phone').value,
@@ -476,9 +597,9 @@ declare(strict_types=1);
           vehicle_type_id: Number(document.getElementById('drv-vehicle').value),
         },
       });
-      if (!res.ok) return G4.toast(res.json?.error?.message || 'Could not add driver', 'err');
-      G4.toast('Driver registered!');
-      e.target.reset();
+      if (!res.ok) return G4.toast(res.json?.error?.message || 'Could not save driver', 'err');
+      G4.toast(id ? 'Driver updated!' : 'Driver registered!');
+      resetDriverForm();
       loadDrivers();
     }
 
@@ -489,21 +610,47 @@ declare(strict_types=1);
       loadDrivers();
     }
 
-    async function createVehicleType(e) {
+    async function saveVehicleType(e) {
       e.preventDefault();
-      const res = await G4.api('/vehicle-types', {
-        method: 'POST',
+      const id = document.getElementById('vt-id').value;
+      const res = await G4.api(id ? `/vehicle-types/${id}` : '/vehicle-types', {
+        method: id ? 'PUT' : 'POST',
         body: {
           name: document.getElementById('vt-name').value,
           seat_capacity: Number(document.getElementById('vt-seats').value),
           luggage_capacity: Number(document.getElementById('vt-lug').value),
           fare_multiplier: Number(document.getElementById('vt-mult').value),
+          description: document.getElementById('vt-desc').value,
         },
       });
-      if (!res.ok) return G4.toast(res.json?.error?.message || 'Failed to add type', 'err');
-      G4.toast('Vehicle type added!');
-      e.target.reset();
+      if (!res.ok) return G4.toast(res.json?.error?.message || 'Failed to save type', 'err');
+      G4.toast(id ? 'Vehicle type updated!' : 'Vehicle type added!');
+      resetVehicleForm();
       loadVehicles();
+    }
+
+    async function deleteVehicleType(id) {
+      const res = await G4.api(`/vehicle-types/${id}`, { method: 'DELETE' });
+      if (!res.ok) return G4.toast(res.json?.error?.message || 'Cannot delete vehicle type', 'err');
+      G4.toast('Vehicle type deleted.');
+      loadVehicles();
+    }
+
+    async function saveProviderProfile(e) {
+      e.preventDefault();
+      const res = await G4.api('/auth/profile', {
+        method: 'PUT',
+        body: {
+          full_name: document.getElementById('pf-name').value,
+          phone: document.getElementById('pf-phone').value,
+          professional_details: document.getElementById('pf-prof').value,
+        },
+      });
+      if (!res.ok) return G4.toast(res.json?.error?.message || 'Profile update failed', 'err');
+      G4.setUser(res.json.data);
+      document.getElementById('user-name').textContent = res.json.data.full_name;
+      document.getElementById('user-meta').textContent = `${res.json.data.email} · ${res.json.data.professional_details || 'Taxi Operations'}`;
+      G4.toast('Profile updated!');
     }
 
     async function loadBookings() {
