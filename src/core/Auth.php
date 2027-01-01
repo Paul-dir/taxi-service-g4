@@ -40,8 +40,13 @@ class Auth
     public static function user(Request $req): ?array
     {
         // 1. Check Bearer token first (preferred for REST API clients)
+        // If an explicit Bearer token is supplied, never fall back to a browser session cookie
+        // from a different portal/account (e.g. /tourist/ vs /provider/).
         $token = $req->bearerToken();
-        if ($token) {
+        if ($token !== null) {
+            if ($token === '') {
+                return null;
+            }
             $hash = hash('sha256', $token);
             $pdo = Database::getConnection();
             $stmt = $pdo->prepare(
@@ -53,12 +58,10 @@ class Auth
             );
             $stmt->execute([$hash]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($row) {
-                return $row;
-            }
+            return $row ?: null;
         }
 
-        // 2. Fallback to PHP session (convenient for same-origin portal pages)
+        // 2. Fallback to PHP session only when no Bearer token header is present
         if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['user_id'])) {
             $pdo = Database::getConnection();
             $stmt = $pdo->prepare(

@@ -234,17 +234,39 @@ declare(strict_types=1);
     let vehicleTypes = [];
     let driversList = [];
 
-    function renderAuthState() {
+    async function renderAuthState() {
       const user = G4.getUser();
       const token = G4.getToken();
-      const loggedIn = Boolean(user && token);
+      let loggedIn = Boolean(user && token);
+
+      if (loggedIn) {
+        const check = await G4.api('/auth/profile');
+        if (!check.ok) {
+          G4.setToken('');
+          G4.setUser(null);
+          loggedIn = false;
+          G4.toast('Session expired — please sign in again.', 'err');
+        } else {
+          const freshUser = check.json.data;
+          if (!['ADMIN', 'MANAGER', 'DRIVER'].includes(freshUser.role)) {
+            G4.setToken('');
+            G4.setUser(null);
+            loggedIn = false;
+            G4.toast('Please sign in with an Admin, Manager, or Driver account for Provider Portal.', 'err');
+          } else {
+            G4.setUser(freshUser);
+          }
+        }
+      }
+
+      const activeUser = G4.getUser();
       document.getElementById('auth-view').classList.toggle('hidden', loggedIn);
       document.getElementById('app-view').classList.toggle('hidden', !loggedIn);
       document.getElementById('btn-logout').classList.toggle('hidden', !loggedIn);
-      if (loggedIn) {
-        document.getElementById('user-name').textContent = user.full_name;
-        document.getElementById('user-meta').textContent = `${user.email} · ${user.professional_details || 'Taxi Operations'}`;
-        document.getElementById('user-role').textContent = user.role;
+      if (loggedIn && activeUser) {
+        document.getElementById('user-name').textContent = activeUser.full_name;
+        document.getElementById('user-meta').textContent = `${activeUser.email} · ${activeUser.professional_details || 'Taxi Operations'}`;
+        document.getElementById('user-role').textContent = activeUser.role;
         loadAll();
       }
     }
